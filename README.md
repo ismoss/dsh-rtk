@@ -26,11 +26,20 @@ Windows（已在本机验证，dsh 0.2.1-rc.3 + rtk 1.1.0）：
 ```powershell
 git clone https://github.com/ismoss/dsh-rtk.git
 cd dsh-rtk
-.\install.ps1            # 复制到 profile + 写好 cordis.patch.yml 条目
-Get-Content ~\.dsh\rtk\applied.json   # 确认被 apply（时间戳是新的）
+.\install.ps1            # 登记 link: 依赖 + 挂载点 + cordis.patch.yml 条目
+.\verify.ps1             # 8 项体检
 ```
 
-`install.ps1` 做的事：源码复制到 `~\.dsh\plugins\dsh-rtk`（权威副本），再复制到 `~\.dsh\profiles\desktop\node_modules\dsh-rtk`（运行副本），并在 `cordis.patch.yml` 末尾追加 `- insert: id: dsh-rtk`（已存在就跳过）。dsh 的 HMR 会热加载，不用重启。
+`install.ps1` 做的事：
+
+1. 把源码同步到 `~\.dsh\plugins\dsh-rtk`（权威副本，唯一一份）；
+2. 在 profile 的 `package.json` 里登记 `"dsh-rtk": "link:C:/Users/.../.dsh/plugins/dsh-rtk"`；
+3. `pnpm install` 落盘；dsh 正在运行、`node_modules` 被锁时自动退回"只更新 lockfile + 建 junction"；
+4. 在 `cordis.patch.yml` 末尾追加 `- insert: id: dsh-rtk`（已存在就跳过）。
+
+dsh 的 HMR 会热加载，不用重启。若插件此前加载失败过，改一下 `cordis.patch.yml` 里任意字符触发重载。
+
+> ⚠️ 不要手工把包复制进 `node_modules`。profile 的 `node_modules` 由 pnpm 管理，不在 `package.json` 里的目录会被判为多余并挪进 `node_modules\.ignored\`，而 `cordis.patch.yml` 的挂载条目还在——表现是每次启动报 `Cannot find package 'dsh-rtk'`，命令却照常跑（只是不再改写）。`install.ps1` 用 `link:` 依赖就是为了避开这个。
 
 其它平台：把两个目录换掉即可，`rtk` 用 PATH 里的 `rtk`（或配置 `rtk: "/path/to/rtk"`）。
 
@@ -50,7 +59,16 @@ Get-Content ~\.dsh\rtk\applied.json   # 确认被 apply（时间戳是新的）
 ## 开关与卸载
 
 - 旁路：新建 `~\.dsh\rtk\off`（或设 `DSH_RTK=off`），整条链路立刻不生效，不用卸载。
-- 卸载：删掉 `cordis.patch.yml` 里 `- insert: id: dsh-rtk` 那段（保存后 HMR 自动卸载并还原 `execute`），再删两个 `dsh-rtk` 目录。
+- 卸载：删掉 `cordis.patch.yml` 里 `- insert: id: dsh-rtk` 那段（保存后 HMR 自动卸载并还原 `execute`），再从 profile 的 `package.json` 删掉 `dsh-rtk` 依赖、`pnpm install`，最后删 `~\.dsh\plugins\dsh-rtk`。
+
+## 排错
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 启动报 `Cannot find package 'dsh-rtk'`，命令照跑但不再改写 | 包被 pnpm 判为多余，挪进了 `node_modules\.ignored\` | 重跑 `.\install.ps1`（它会登记 `link:` 依赖并重建挂载点） |
+| `applied.json` 时间不更新 | 插件没加载：缺挂载条目、profile 选错、`ctx.shell` 没就绪 | 看 `.\verify.ps1` 哪一项 FAIL；改一下 `cordis.patch.yml` 触发重载 |
+| 有 `applied.json` 但 `rewrites.jsonl` 长期不变 | 命令都不是可改写的：多行脚本、含 `$()`/反引号、含 `>` 重定向、PowerShell 别名（`ls`/`cat`） | 用单行 `git status` 这类命令验证；这是设计行为，不是故障 |
+| 改写没发生但 `rtk gain` 在涨 | 别的会话/别的窗口在用 rtk | 正常，`gain` 是全局的 |
 
 ## 验证
 
