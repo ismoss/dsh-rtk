@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RTK command compression",
+    "description": "Compresses the output of supported shell commands before the model reads it by running them through the local rtk CLI. Only whitelisted commands that rtk rewrites by inserting its own prefix are changed; chat history keeps the original command while the rewritten one runs. Multi-line scripts, redirects, command substitution, and persistent terminals are left untouched. Requires rtk with the rewrite command. Disable this plugin or create ~/.dsh/rtk/off to bypass it."
+  }
+}
