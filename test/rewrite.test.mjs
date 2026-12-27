@@ -27,20 +27,29 @@ const cases = [
 	["rtk git status", "rtk git status", "已是 rtk 命令，不重复包"],
 	["git status\nls", "git status\nls", "多行脚本不碰"],
 	["cd C:\\work\\demo; git status", "cd C:\\work\\demo; rtk git status", "复合命令里只改写 git 那段"],
-	["curl -s https://example.com/a?b=c&d=e", "rtk curl -s https://example.com/a?b=c & d=e", "`&` 插空格与 PowerShell 解析等价，可以接受"],
+	[
+		"curl -s https://example.com/a?b=c&d=e",
+		[
+			// rtk 1.1.0 在 & 两侧补空格，1.4.0 保持原样；两者都只是插入前缀，语义等价。
+			"rtk curl -s https://example.com/a?b=c & d=e",
+			"rtk curl -s https://example.com/a?b=c&d=e",
+		],
+		"`&` 只差空格（rtk 版本差异），两种都接受",
+	],
 	["git log --grep rtk", "rtk git log --grep rtk", "参数本身叫 rtk 时不误判"],
 ];
 
 let failed = 0;
 for (const [input, expected, note] of cases) {
 	const actual = await rewriteCommand(input, config, "");
-	const ok = actual === expected;
+	const accepted = Array.isArray(expected) ? expected : [expected];
+	const ok = accepted.includes(actual);
 	if (!ok) failed += 1;
 	console.log(`${ok ? "PASS" : "FAIL"}  ${note}`);
 	if (!ok) {
 		console.log(`  in : ${JSON.stringify(input)}`);
 		console.log(`  out: ${JSON.stringify(actual)}`);
-		console.log(`  exp: ${JSON.stringify(expected)}`);
+		console.log(`  exp: ${accepted.map((item) => JSON.stringify(item)).join(" 或 ")}`);
 	}
 }
 
@@ -52,4 +61,3 @@ assert.equal(acceptRewrite("git status", config.commands), true);
 
 console.log(failed === 0 ? "\nall rewrite cases passed" : `\n${failed} case(s) failed`);
 process.exit(failed === 0 ? 0 : 1);
-
