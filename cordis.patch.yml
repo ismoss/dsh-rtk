@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-rtk
+      name: '@local/dsh-rtk'
+      config:
+        rtk: /opt/homebrew/bin/rtk
+        log: true
