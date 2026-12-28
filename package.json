@@ -1,9 +1,10 @@
 {
-  "name": "dsh-rtk",
-  "version": "0.1.0",
-  "description": "DeepSeek Harness 插件：把 shell 命令先交给 rtk（rtk-ai.app）的改写引擎，命中就用 `rtk <命令>` 执行，用来省下工具输出吃掉的 token。补的是 dsh 侧缺的那一半——dsh 的 tools/pre-execute 只能 allow/deny、不能改参数，rtk 也还没有 --agent dsh。",
+  "name": "@local/dsh-rtk",
+  "version": "0.3.0",
+  "private": true,
   "type": "module",
-  "main": "lib/index.js",
+  "description": "Routes supported shell commands through rtk to compress command output before the model reads it.",
+  "license": "MIT",
   "exports": {
     ".": "./lib/index.js",
     "./locale/*.json": "./locale/*.json",
@@ -15,7 +16,8 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
@@ -23,16 +25,8 @@
     }
   },
   "scripts": {
-    "test": "node test/rewrite.test.mjs"
+    "test": "node test/rewrite.test.mjs && node test/policy.test.mjs && node test/fold.test.mjs && node test/guard.test.mjs"
   },
-  "keywords": [
-    "deepseek-harness",
-    "dsh",
-    "dsh-plugin",
-    "cordis",
-    "rtk",
-    "token"
-  ],
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1"
   },
@@ -40,6 +34,5 @@
     "@deepseek-ai/cordis": {
       "optional": true
     }
-  },
-  "license": "MIT"
+  }
 }

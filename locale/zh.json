@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "RTK 命令压缩",
-    "description": "在支持的 shell 命令执行前调用本机 rtk，把测试、diff、搜索等输出压缩后再交给模型。只改写白名单内、且 rtk 仅插入自身前缀的命令；聊天历史显示原命令，实际执行改写后的命令。多行脚本、重定向、命令替换和持久终端不会被改写。需要已安装带 rewrite 命令的 rtk。停用本插件或创建 ~/.dsh/rtk/off 即可旁路。"
+    "description": "在支持的 shell 命令执行前调用本机 rtk 改写并压缩输出。默认只允许 grep、git diff、pytest、npm test、npm run test，并跳过 git status、git log、git show、git diff --stat、diff（skip 优先）。受保护的 grep 与测试命令只在单条简单命令中改写，含它们的复合命令整条拒绝；命令与选择器按 shell 引号/反斜杠转义规则识别 token 边界，转义或引号内的分隔符视为参数内容，参数中原本的 rtk 文本原样保留；未转义且不在引号内的 ANSI-C/本地化引号（$'...'、$\"...\"）、参数/算术/命令展开（${...}、$[...]、$((...))、$(...)）、未引用的子 shell/括号/进程替换与 [[ ]] 条件表达式不自动改写，原命令或候选含这类未建模语法时保守拒绝；普通 $VAR 与引号内/转义后的 ${...}、$[...] 展开仍按参数处理；受保护 grep 会注入安全上限，并在输出出现 rtk recall 提示时自动执行 rtk recall --full 恢复全文（原命令显式指定 --max 或 --max-len 时不注入、不自动恢复）。恢复失败不抛异常；受保护 grep 在 recall 失败时于 guard 生命周期内最多重跑一次原命令，result() 与后台/job observed 的 stdout/stderr 及退出状态一致（重跑失败则保留原 RTK 输出与退出码），测试命令不重跑。需要支持 rewrite 与 recall --full 的 rtk（本机验证 1.4.0）。停用本插件、创建 ~/.dsh/rtk/off 或设置 DSH_RTK=off 即可旁路；升级与回滚见 README。 0.3 起，grep 的恢复文本会折叠重复行模板、保留唯一语义行与首末锚点并附 recall 下钻句柄（有损摘要）；pytest 也接受 python -m pytest / python3 -m pytest 到 rtk pytest 的逐参数等价改写。"
   }
 }
